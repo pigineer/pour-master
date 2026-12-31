@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>奇幻量水大挑戰</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 全局字體與基礎設定 */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 50%, #fef3c7 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 可愛實驗室卡片陰影 */
+    .lab-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 3px solid #ffffff;
+      box-shadow: 0 12px 32px -8px rgba(59, 130, 246, 0.18), 0 4px 12px rgba(139, 92, 246, 0.08);
+    }
+
+    /* 3D 泡泡按鈕效果 */
+    .btn-bubble {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+    }
+    .btn-bubble:active:not(:disabled) {
+      transform: translateY(3px) scale(0.97);
+    }
+    .btn-bubble:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.3);
+    }
+
+    /* 水波晃動動畫 */
+    @keyframes waveFlow {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .water-wave-anim {
+      animation: waveFlow 2.2s linear infinite;
+    }
+    .water-wave-fast {
+      animation: waveFlow 0.75s linear infinite;
+    }
+
+    /* 水流落下動畫 */
+    @keyframes streamDash {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 40px; }
+    }
+    .water-stream {
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(56, 189, 248, 0.95) 0px,
+        rgba(14, 165, 233, 0.9) 14px,
+        rgba(186, 230, 253, 0.95) 20px
+      );
+      animation: streamDash 0.35s linear infinite;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+
+    /* 瓶子倒水旋轉動畫 */
+    .bottle-container {
+      transition: transform 0.9s cubic-bezier(0.34, 1.25, 0.64, 1);
+      transform-origin: 50% 60%;
+    }
+    .bottle-pouring {
+      transform: translate(115px, -35px) rotate(68deg) scale(0.88);
+    }
+    @media (max-width: 640px) {
+      .bottle-pouring {
+        transform: translate(82px, -28px) rotate(68deg) scale(0.82);
+      }
+    }
+
+    /* 小助手漂浮動畫 */
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .assistant-float {
+      animation: floatBot 2.6s ease-in-out infinite;
+    }
+
+    /* 溢出震動 */
+    @keyframes shakeHard {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-overflow {
+      animation: shakeHard 0.45s ease-in-out;
+    }
+
+    /* 抽籤跳動 */
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 瓶子隨機輪盤抽籤發光與彈跳特效 */
+    @keyframes bottleRoulette {
+      0%, 100% { transform: scale(0.95) rotate(-2deg); filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.7)); }
+      50% { transform: scale(1.07) rotate(2deg); filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.95)); }
+    }
+    .bottle-roulette-anim {
+      animation: bottleRoulette 0.22s ease-in-out infinite;
+    }
+
+    /* 水面接觸點漣漪動畫 */
+    @keyframes splashPulse {
+      0% { transform: scaleX(0.65) scaleY(0.7); opacity: 0.95; }
+      100% { transform: scaleX(1.35) scaleY(1.2); opacity: 0.15; }
+    }
+    .splash-ripple {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: splashPulse 0.45s ease-out infinite;
+    }
+
+    /* 氣泡裝飾 */
+    .bg-bubble {
+      position: fixed;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), rgba(186,230,253,0.25));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 復古舊式 7-Segment Display 七段顯示器樣式 */
+    .seg-panel {
+      background: linear-gradient(180deg, #0b1120 0%, #111827 100%);
+      border: 3px solid #334155;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.85), 0 2px 0 rgba(255, 255, 255, 0.25);
+      font-family: 'Courier New', monospace;
+    }
+    .seg-digit {
+      position: relative;
+      display: inline-block;
+      width: 18px;
+      height: 30px;
+    }
+    .seg-digit-sm {
+      width: 13px;
+      height: 22px;
+    }
+    .seg-bar {
+      position: absolute;
+      border-radius: 9999px;
+      transition: opacity 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease;
+    }
+    /* 水平段 a, g, d */
+    .seg-a, .seg-g, .seg-d { left: 16%; width: 68%; height: 13%; }
+    .seg-a { top: 2%; }
+    .seg-g { top: 43.5%; }
+    .seg-d { bottom: 2%; }
+    /* 垂直段 f, b, e, c */
+    .seg-f, .seg-b, .seg-e, .seg-c { width: 15%; height: 38%; }
+    .seg-f { left: 2%; top: 9%; }
+    .seg-b { right: 2%; top: 9%; }
+    .seg-e { left: 2%; bottom: 9%; }
+    .seg-c { right: 2%; bottom: 9%; }
+
+    /* 暗色殘影 (ghost) */
+    .seg-panel-amber .seg-bar { background: rgba(245, 158, 11, 0.12); box-shadow: none; }
+    .seg-panel-amber .seg-bar.on { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.9), 0 0 14px rgba(245, 158, 11, 0.6); }
+
+    .seg-panel-cyan .seg-bar { background: rgba(56, 189, 248, 0.12); box-shadow: none; }
+    .seg-panel-cyan .seg-bar.on { background: #38bdf8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.9), 0 0 14px rgba(14, 165, 233, 0.6); }
+  </style>
+</head>
+<body class="text-slate-700 flex flex-col items-center justify-between p-3 sm:p-5">
+
+  <!-- 背景夢幻泡泡裝飾 -->
+  <div class="bg-bubble w-32 h-32 top-8 left-6 opacity-60"></div>
+  <div class="bg-bubble w-20 h-20 top-1/3 right-8 opacity-50"></div>
+  <div class="bg-bubble w-40 h-40 bottom-10 left-1/4 opacity-40"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="w-full max-w-4xl flex items-center justify-between mb-3 relative z-10">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-lg border-2 border-white">
+        <span class="text-xl sm:text-2xl">🧪</span>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-2xl font-black tracking-tight bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+          奇幻量水大挑戰
+        </h1>
+        <p class="text-[11px] sm:text-xs font-bold text-slate-500" id="headerSubtitle">魔法實驗室 · 直覺容積對決</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- 房間代碼顯示（多人模式時） -->
+      <div id="roomBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-300 text-amber-800 text-xs sm:text-sm font-black shadow-sm">
+        <span>房號：</span>
+        <span id="roomCodeBadge" class="tracking-widest text-indigo-700">----</span>
+        <button id="copyRoomBtn" class="ml-1 px-1.5 py-0.5 rounded bg-white text-amber-700 hover:bg-amber-50 text-[10px] border border-amber-200" title="複製房號">複製</button>
+      </div>
+      <!-- 音效開關 -->
+      <button id="soundToggleBtn" class="btn-bubble w-10 h-10 rounded-xl bg-white border-2 border-sky-200 flex items-center justify-center shadow-sm text-lg" title="切換音效">
+        🔊
+      </button>
+      <!-- 返回首頁 -->
+      <button id="homeBtn" class="hidden btn-bubble px-3 h-10 rounded-xl bg-white border-2 border-slate-200 text-slate-600 text-xs sm:text-sm font-bold shadow-sm hover:bg-slate-50">
+        返回大廳
+      </button>
+    </div>
+  </header>
+
+  <!-- 自訂通知訊息框（取代 alert） -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div id="toastContent" class="px-5 py-2.5 rounded-2xl bg-slate-800 text-white text-sm font-bold shadow-xl border-2 border-white/20 flex items-center gap-2">
+      <span id="toastIcon">✨</span>
+      <span id="toastText">訊息</span>
+    </div>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="w-full max-w-4xl flex-1 flex flex-col items-center justify-center relative z-10">
+
+    <!-- ==================== 畫面 1：大廳 / 登入 ==================== -->
+    <section id="viewLobby" class="w-full max-w-md lab-card rounded-3xl p-6 sm:p-7 text-center">
+      <div class="mb-4 flex justify-center gap-2 text-3xl">
+        <span>⭐</span><span>🎄</span><span>⛄</span><span>➕</span><span>🌙</span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-black text-slate-800 mb-1">歡迎來到魔法實驗室！</h2>
+      <p class="text-xs sm:text-sm text-slate-500 font-medium mb-5">
+        每個神秘瓶子的容量都介於 <span class="text-indigo-600 font-bold">401~460ml</span><br>
+        你有 3 次加水機會，挑戰倒出最精準的指定水量！
+      </p>
+
+      <!-- 輸入名字 -->
+      <div class="mb-5 text-left">
+        <label for="playerNameInput" class="block text-xs font-black text-slate-600 mb-1.5 ml-1">你的實驗員名字</label>
+        <input id="playerNameInput" type="text" maxlength="12" placeholder="請輸入名字（例如：波波博士）"
+          class="w-full px-4 py-3 rounded-2xl bg-sky-50/70 border-2 border-sky-200 focus:border-indigo-400 focus:outline-none text-slate-800 font-bold text-base transition-colors" />
+      </div>
+
+      <!-- 模式選擇 -->
+      <div class="space-y-3">
+        <button id="btnSoloStart" class="btn-bubble w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 text-white font-black text-base shadow-[0_6px_0_#1d4ed8] border-2 border-white/40 flex items-center justify-center gap-2">
+          <span>🧪</span> 開始單人練習
+        </button>
+
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t-2 border-dashed border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-xs font-black text-slate-400">多人連線對戰</span>
+          <div class="flex-grow border-t-2 border-dashed border-slate-200"></div>
+        </div>
+
+        <button id="btnCreateRoom" class="btn-bubble w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-base shadow-[0_6px_0_#be185d] border-2 border-white/40 flex items-center justify-center gap-2">
+          <span>🏰</span> 建立對戰房間
+        </button>
+
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" maxlength="5" placeholder="輸入 5 碼房號"
+            class="flex-1 min-w-0 px-3.5 py-3 rounded-2xl bg-amber-50/80 border-2 border-amber-200 focus:border-amber-400 focus:outline-none text-center uppercase tracking-widest font-black text-amber-800 text-sm" />
+          <button id="btnJoinRoom" class="btn-bubble px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-sm shadow-[0_5px_0_#c2410c] border-2 border-white/40 whitespace-nowrap">
+            加入房間
+          </button>
+        </div>
+      </div>
+
+      <p id="authStatus" class="mt-4 text-[11px] font-bold text-slate-400">連線服務準備中...</p>
+    </section>
+
+    <!-- ==================== 畫面 2：多人等待房間 ==================== -->
+    <section id="viewWaiting" class="hidden w-full max-w-lg lab-card rounded-3xl p-6 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black mb-3">
+        <span>🏰 多人連線大廳</span>
+      </div>
+      <h2 class="text-2xl font-black text-slate-800 mb-1">
+        房間代碼：<span id="waitRoomCode" class="text-indigo-600 tracking-widest">-----</span>
+      </h2>
+      <p class="text-xs text-slate-500 font-bold mb-5">分享此代碼給朋友，手機電腦都能一起玩！</p>
+
+      <!-- 玩家列表 -->
+      <div class="bg-slate-50/80 rounded-2xl border-2 border-slate-200 p-3 mb-5 max-h-60 overflow-y-auto">
+        <div class="flex justify-between text-[11px] font-black text-slate-400 px-2 mb-2">
+          <span>在場玩家</span>
+          <span>狀態</span>
+        </div>
+        <ul id="waitingPlayersList" class="space-y-2">
+          <!-- 動態產生 -->
+        </ul>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <button id="btnToggleReady" class="btn-bubble flex-1 py-3 rounded-2xl bg-emerald-400 text-white font-black text-sm shadow-[0_5px_0_#047857] border-2 border-white/40">
+          我準備好了！
+        </button>
+        <button id="btnHostStartGame" class="hidden btn-bubble flex-1 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black text-sm shadow-[0_5px_0_#4338ca] border-2 border-white/40">
+          🚀 開始遊戲
+        </button>
+      </div>
+      <p id="waitingHint" class="mt-3 text-xs font-bold text-slate-400">等待房主開始遊戲...</p>
+    </section>
+
+    <!-- ==================== 畫面 3：遊戲主舞台 ==================== -->
+    <section id="viewGame" class="hidden w-full lab-card rounded-3xl p-4 sm:p-6">
+      <!-- 頂部狀態列：使用固定三欄 grid，確保中間 7-Segment 顯示器絕對不左右移動 -->
+      <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 mb-4 pb-3 border-b-2 border-dashed border-slate-200">
+        <!-- 瓶子資訊（含復古 7-Segment 最大容量顯示器） -->
+        <div class="flex items-center justify-center sm:justify-start gap-2.5">
+          <div id="bottleBadgeIcon" class="w-11 h-11 rounded-xl bg-sky-100 flex items-center justify-center text-2xl border-2 border-sky-200 shrink-0">⭐</div>
+          <div class="w-[155px] shrink-0">
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-xs font-bold text-slate-400 whitespace-nowrap">魔法瓶：</span>
+              <span id="bottleNameDisplay" class="text-sm sm:text-base font-black text-slate-800 whitespace-nowrap">星形瓶</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-black text-sky-700 whitespace-nowrap">最大容量</span>
+              <div id="bottleMaxCapDisplay" class="seg-panel seg-panel-cyan rounded-lg px-2 py-1 flex items-end justify-end gap-0.5 w-[78px] shrink-0" aria-label="最大容量">
+                <div class="flex gap-0.5" id="maxCapSegDigits"></div>
+                <span class="text-[10px] font-black text-sky-400/90 ml-0.5 leading-none pb-0.5">ml</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 目標容量 7-Segment Display 儀表板（釘死在正中央） -->
+        <div id="targetBox" class="justify-self-center px-3.5 py-2 rounded-2xl bg-slate-800 border-2 border-amber-400/80 shadow-md text-center shrink-0">
+          <div class="text-[10px] font-black text-amber-300 tracking-wider mb-1">指定目標容量</div>
+          <div id="targetValueDisplay" class="seg-panel seg-panel-amber rounded-xl px-3 py-1.5 flex items-end justify-center gap-1 w-[124px]">
+            <div class="flex gap-1" id="targetSegDigits"></div>
+            <span class="text-xs font-black text-amber-400/95 ml-1 leading-none pb-0.5">ml</span>
+          </div>
+        </div>
+
+        <!-- 剩餘加水次數 -->
+        <div class="justify-self-center sm:justify-self-end flex items-center gap-1.5 bg-sky-50 px-3 py-1.5 rounded-2xl border-2 border-sky-200 shrink-0">
+          <span class="text-xs font-black text-sky-700 mr-1 whitespace-nowrap">加水次數</span>
+          <div id="triesDots" class="flex gap-1">
+            <span class="w-3.5 h-3.5 rounded-full bg-sky-400 border border-white shadow-sm"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-sky-400 border border-white shadow-sm"></span>
+            <span class="w-3.5 h-3.5 rounded-full bg-sky-400 border border-white shadow-sm"></span>
+          </div>
+          <span id="triesCountText" class="text-xs font-black text-sky-800 ml-1">3/3</span>
+        </div>
+      </div>
+
+      <!-- 中央互動舞台：水龍頭 + 造型瓶 + 實驗室小助手 + 量柱 -->
+      <div class="relative w-full h-[330px] sm:h-[370px] rounded-3xl bg-gradient-to-b from-sky-50/90 via-white to-indigo-50/70 border-2 border-sky-100 overflow-hidden flex items-end justify-around px-2 sm:px-8 pb-5 shadow-inner">
+
+        <!-- 實驗室桌面 -->
+        <div class="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-amber-200/80 to-amber-100 border-t-2 border-amber-300"></div>
+
+        <!-- 左側：水龍頭 + 造型瓶 -->
+        <div class="relative flex flex-col items-center justify-end h-full z-10 w-[160px] sm:w-[200px]">
+          <!-- SVG 水龍頭 -->
+          <div id="faucetGraphic" class="absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20">
+            <svg width="80" height="48" viewBox="0 0 80 48" fill="none">
+              <rect x="28" y="0" width="24" height="14" rx="4" fill="#94a3b8"/>
+              <path d="M18 12 H62 V24 C62 28 58 32 54 32 H48 V44 H32 V32 H26 C22 32 18 28 18 24 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2.5"/>
+              <rect x="30" y="40" width="20" height="6" rx="2" fill="#475569"/>
+              <circle cx="40" cy="20" r="4" fill="#38bdf8"/>
+            </svg>
+            <!-- 舊版外部固定水流已改為 SVG 內部動態水柱，精準停在水面 -->
+            <div id="waterStream" class="hidden"></div>
+          </div>
+
+          <!-- 溢出提示氣泡 -->
+          <div id="overflowAlert" class="hidden absolute top-14 z-30 px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-black shadow-lg animate-bounce">
+            💥 滿出來啦！
+          </div>
+
+          <!-- 可互動的玻璃瓶容器 -->
+          <div id="bottleWrapper" class="bottle-container relative mb-2 cursor-pointer touch-none">
+            <svg id="bottleSvg" width="160" height="220" viewBox="0 0 200 260" class="w-[140px] h-[192px] sm:w-[170px] sm:h-[234px] drop-shadow-md overflow-visible">
+              <defs>
+                <!-- 瓶子裁切遮罩（由 JS 動態替換 path） -->
+                <clipPath id="bottleClipPath">
+                  <path id="clipPathShape" d="" />
+                </clipPath>
+                <!-- 玻璃漸層 -->
+                <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+                  <stop offset="22%" stop-color="#e0f2fe" stop-opacity="0.18"/>
+                  <stop offset="75%" stop-color="#bae6fd" stop-opacity="0.12"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.5"/>
+                </linearGradient>
+                <!-- 液體漸層 -->
+                <linearGradient id="liquidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="100%" stop-color="#0284c7"/>
+                </linearGradient>
+                <!-- 水柱漸層 -->
+                <linearGradient id="streamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.95"/>
+                  <stop offset="50%" stop-color="#0ea5e9" stop-opacity="0.98"/>
+                  <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.95"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 瓶身底色 -->
+              <path id="bottleBgShape" d="" fill="rgba(224,242,254,0.35)" />
+
+              <!-- 動態水柱與水面漣漪（高度隨 waterLevelY 動態更新，不穿透水面） -->
+              <g id="dynamicPourGroup" class="hidden pointer-events-none">
+                <rect id="dynamicStreamRect" x="95" y="-55" width="10" height="200" rx="5" fill="url(#streamGrad)" />
+                <ellipse id="splashRipple1" class="splash-ripple" cx="100" cy="145" rx="18" ry="5" fill="none" stroke="#e0f2fe" stroke-width="2.5" />
+                <ellipse id="splashRipple2" class="splash-ripple" cx="100" cy="145" rx="11" ry="3.5" fill="#bae6fd" opacity="0.85" style="animation-delay: 0.2s;" />
+              </g>
+
+              <!-- 內部液體（受 clipPath 裁切） -->
+              <g clip-path="url(#bottleClipPath)">
+                <g id="liquidLevelGroup" transform="translate(0, 260)">
+                  <!-- 動態波浪 -->
+                  <path id="liquidWavePath" class="water-wave-anim"
+                    d="M0 0 Q 25 -8, 50 0 T 100 0 T 150 0 T 200 0 T 250 0 T 300 0 T 350 0 T 400 0 L 400 280 L 0 280 Z"
+                    fill="url(#liquidGrad)" opacity="0.92" />
+                  <!-- 液體亮面 -->
+                  <rect x="0" y="6" width="200" height="270" fill="rgba(255,255,255,0.08)"/>
+                </g>
+              </g>
+
+              <!-- 瓶身外框與反光 -->
+              <path id="bottleOutlineShape" d="" fill="url(#glassShine)" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+              <!-- 動態貼合瓶身左側高光（依 5 種形狀即時切換） -->
+              <path id="bottleHighlightPath" d="" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none"/>
+            </svg>
+          </div>
+          <div id="pouringHintTag" class="absolute -bottom-1 text-[11px] font-black text-sky-600 bg-white/90 px-2.5 py-0.5 rounded-full border border-sky-200 shadow-sm">
+            魔法造型瓶（無刻度）
+          </div>
+        </div>
+
+        <!-- 中間：放大版可愛實驗室小助手 SVG -->
+        <div id="assistantChar" class="assistant-float relative z-20 flex flex-col items-center mb-6 sm:mb-8 transition-all duration-700 mx-1 sm:mx-2">
+          <div id="assistantSpeech" class="mb-2.5 px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl bg-white border-[3px] border-indigo-300 text-sm sm:text-lg md:text-xl font-black text-indigo-800 shadow-lg max-w-[210px] sm:max-w-[290px] text-center leading-snug">
+            先抽籤決定瓶子與目標吧！
+          </div>
+          <svg width="118" height="128" viewBox="0 0 80 86" class="w-24 h-26 sm:w-[116px] sm:h-[126px] drop-shadow-md">
+            <!-- 天線 -->
+            <line x1="40" y1="6" x2="40" y2="18" stroke="#6366f1" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="40" cy="6" r="5" fill="#fbbf24" stroke="#f59e0b" stroke-width="2"/>
+            <!-- 頭部 -->
+            <rect x="14" y="16" width="52" height="40" rx="18" fill="#ffffff" stroke="#818cf8" stroke-width="4"/>
+            <!-- 護目鏡 -->
+            <rect x="20" y="26" width="40" height="18" rx="9" fill="#1e293b"/>
+            <circle cx="32" cy="35" r="4.5" fill="#38bdf8"/>
+            <circle cx="48" cy="35" r="4.5" fill="#38bdf8"/>
+            <!-- 身體/實驗袍 -->
+            <path d="M22 56 H58 L64 80 H16 Z" fill="#ffffff" stroke="#818cf8" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M34 56 L40 68 L46 56" fill="#38bdf8"/>
+            <!-- 小手 -->
+            <circle cx="14" cy="66" r="6" fill="#e0e7ff" stroke="#818cf8" stroke-width="2.5"/>
+            <circle cx="66" cy="66" r="6" fill="#e0e7ff" stroke="#818cf8" stroke-width="2.5"/>
+          </svg>
+        </div>
+
+        <!-- 倒水時出現的水柱（進量筒） -->
+        <div id="cylinderPourStream" class="hidden absolute top-[120px] right-[72px] sm:right-[108px] w-2.5 h-[160px] water-stream rounded-full z-10 pointer-events-none"></div>
+
+        <!-- 右側：透明精密量柱（量筒 0~500ml） -->
+        <div class="relative flex flex-col items-center justify-end h-full z-10 w-[110px] sm:w-[140px]">
+          <div class="relative w-[68px] sm:w-[84px] h-[230px] sm:h-[265px] mb-2">
+            <!-- 目標容量虛線 -->
+            <div id="targetLineMarker" class="hidden absolute left-[-14px] right-[-14px] border-t-[3px] border-dashed border-amber-500 z-30 flex items-center justify-end transition-all duration-500" style="bottom: 0%;">
+              <span id="targetLineLabel" class="absolute -top-5 -right-2 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black shadow">目標</span>
+            </div>
+
+            <!-- 實際容量指針 -->
+            <div id="actualLineMarker" class="hidden absolute left-[-12px] right-[-12px] border-t-[3px] border-rose-500 z-30 transition-all duration-500" style="bottom: 0%;">
+              <span id="actualLineLabel" class="absolute -top-5 -left-2 px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-black shadow">實際</span>
+            </div>
+
+            <!-- 量筒玻璃本體 -->
+            <div class="relative w-full h-full rounded-b-xl rounded-t-md border-[4px] border-sky-300 bg-white/60 overflow-hidden shadow-inner">
+              <!-- 量筒內的水 -->
+              <div id="cylinderWaterFill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-sky-600 via-sky-400 to-cyan-300 transition-all duration-[1400ms] ease-out" style="height: 0%;">
+                <div class="w-full h-1.5 bg-white/60"></div>
+              </div>
+
+              <!-- 刻度線（0~500ml） -->
+              <div class="absolute inset-0 flex flex-col justify-between py-2 pointer-events-none">
+                <div class="flex items-center justify-between px-1"><span class="w-3 h-0.5 bg-slate-500"></span><span class="text-[8px] font-black text-slate-600">500</span></div>
+                <div class="flex items-center justify-between px-1"><span class="w-3 h-0.5 bg-slate-500"></span><span class="text-[8px] font-black text-slate-600">400</span></div>
+                <div class="flex items-center justify-between px-1"><span class="w-3 h-0.5 bg-slate-500"></span><span class="text-[8px] font-black text-slate-600">300</span></div>
+                <div class="flex items-center justify-between px-1"><span class="w-3 h-0.5 bg-slate-500"></span><span class="text-[8px] font-black text-slate-600">200</span></div>
+                <div class="flex items-center justify-between px-1"><span class="w-3 h-0.5 bg-slate-500"></span><span class="text-[8px] font-black text-slate-600">100</span></div>
+                <div class="flex items-center justify-between px-1"><span class="w-2 h-0.5 bg-slate-400"></span><span class="text-[8px] font-black text-slate-400">0</span></div>
+              </div>
+            </div>
+            <!-- 量筒底座 -->
+            <div class="absolute -bottom-1.5 -left-2 -right-2 h-3 rounded-full bg-sky-200 border-2 border-sky-400"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下方操作按鈕區（抽籤鍵與加水鍵合體位置切換） -->
+      <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <!-- 同位置切換容器：未抽籤時顯示抽籤鍵，抽完切換為按住加水鍵 -->
+        <button id="btnDrawTarget"
+          class="btn-bubble w-full sm:w-auto flex-1 max-w-sm py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-lg shadow-[0_6px_0_#c2410c] border-2 border-white/50 flex items-center justify-center gap-2 select-none">
+          <span>🎲</span> 抽籤決定瓶子與目標
+        </button>
+
+        <button id="btnHoldPour" disabled
+          class="hidden btn-bubble touch-none w-full sm:w-auto flex-1 max-w-sm py-4 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black text-lg shadow-[0_6px_0_#3730a3] border-2 border-white/40 flex items-center justify-center gap-2 select-none">
+          <span>💧</span> 按住我加水
+        </button>
+
+        <button id="btnFinishMeasure" disabled
+          class="btn-bubble w-full sm:w-auto px-6 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black text-base shadow-[0_6px_0_#0f766e] border-2 border-white/40 flex items-center justify-center gap-2">
+          <span>🤖</span> 請助手倒水量測
+        </button>
+      </div>
+      <p id="actionGuideText" class="text-center text-xs sm:text-sm font-bold text-slate-500 mt-2.5">
+        👆 先點擊下方「🎲 抽籤決定瓶子與目標」開始吧！
+      </p>
+    </section>
+
+    <!-- ==================== 畫面 4：結算與多人排行榜 ==================== -->
+    <section id="viewResult" class="hidden w-full max-w-xl lab-card rounded-3xl p-6 text-center">
+      <div id="resultMedal" class="text-5xl mb-2">🏆</div>
+      <h2 id="resultTitle" class="text-2xl font-black text-slate-800 mb-1">量測結果揭曉！</h2>
+      <p id="resultSubtitle" class="text-sm font-bold text-indigo-600 mb-5">太神準啦！你是天選實驗員！</p>
+
+      <!-- 個人成績卡片 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+        <div class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200">
+          <div class="text-[11px] font-bold text-amber-700">目標容量</div>
+          <div id="resTarget" class="text-lg font-black text-amber-600">0 ml</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-200">
+          <div class="text-[11px] font-bold text-sky-700">實際倒出</div>
+          <div id="resActual" class="text-lg font-black text-sky-600">0 ml</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-purple-50 border-2 border-purple-200">
+          <div class="text-[11px] font-bold text-purple-700">瓶子總容量</div>
+          <div id="resMaxCap" class="text-lg font-black text-purple-600">0 ml</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-rose-50 border-2 border-rose-200">
+          <div class="text-[11px] font-bold text-rose-700">誤差值</div>
+          <div id="resError" class="text-lg font-black text-rose-600">0 ml</div>
+        </div>
+      </div>
+
+      <!-- 多人連線排行榜 -->
+      <div id="multiplayerLeaderboardBox" class="hidden text-left bg-slate-50 rounded-2xl border-2 border-slate-200 p-3.5 mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-black text-slate-700">👑 房間即時排行榜</h3>
+          <span id="finishedCountBadge" class="text-xs font-bold text-indigo-600">0/0 完成</span>
+        </div>
+        <div id="leaderboardList" class="space-y-2 max-h-56 overflow-y-auto">
+          <!-- 動態產生 -->
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="btnPlayAgain" class="btn-bubble flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-black text-base shadow-[0_5px_0_#4338ca] border-2 border-white/40">
+          🔄 再玩一局
+        </button>
+        <button id="btnBackLobbyFromRes" class="btn-bubble px-6 py-3.5 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-black text-base shadow-sm">
+          返回大廳
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="w-full max-w-4xl text-center py-2 text-[11px] font-bold text-slate-400 relative z-10">
+    奇幻量水大挑戰 · 支援手機觸控與電腦滑鼠跨裝置連線對戰
+  </footer>
+
+  <!-- 主遊戲邏輯與 Firebase Firestore 整合 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== Web Audio API 輕快音效引擎 ====================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.pourTimer = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.08) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      }
+      playDraw() {
+        // 抽籤叮咚聲
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 0.14, 'triangle', 0.09), i * 70);
+        });
+      }
+      startPourSound() {
+        if (!this.enabled) return;
+        this.stopPourSound();
+        this.init();
+        this.pourTimer = setInterval(() => {
+          const bubbleFreq = 260 + Math.random() * 240;
+          this.playTone(bubbleFreq, 0.08, 'sine', 0.05);
+        }, 90);
+      }
+      stopPourSound() {
+        if (this.pourTimer) {
+          clearInterval(this.pourTimer);
+          this.pourTimer = null;
+        }
+      }
+      playMeasurePour() {
+        // 倒水入量筒音效
+        [300, 340, 390, 440, 500].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 0.22, 'sine', 0.05), i * 160);
+        });
+      }
+      playOverflow() {
+        this.playTone(180, 0.35, 'sawtooth', 0.09);
+        setTimeout(() => this.playTone(130, 0.4, 'sawtooth', 0.08), 120);
+      }
+      playResult(isGreat) {
+        const notes = isGreat ? [523, 659, 784, 1046, 1318] : [392, 440, 392, 330];
+        notes.forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 0.22, 'triangle', 0.09), i * 110);
+        });
+      }
+    }
+    const sfx = new SoundFX();
+
+    // ==================== 五種奇幻造型瓶定義與真實截面積積分 ====================
+    const BOTTLES = [
+      {
+        id: 'star',
+        name: '星形瓶',
+        icon: '⭐',
+        // SVG 路徑（200 x 260 畫布）
+        path: 'M88 22 H112 V54 L126 78 L182 88 L142 132 L152 198 L100 168 L48 198 L58 132 L18 88 L74 78 L88 54 Z',
+        highlightPath: 'M34 94 L66 130 L58 176',
+        // 瓶子液體有效 Y 範圍（由底部到瓶口）
+        yBottom: 198,
+        yTop: 52,
+        // 根據高度比例 t (0=底部, 1=頂部) 回傳相對寬度權重
+        widthFn: (t) => {
+          if (t < 0.22) return 0.95; // 底部兩角
+          if (t < 0.55) return 0.85 + Math.sin(t * 6) * 0.15; // 中段最寬星翼
+          if (t < 0.82) return 0.55; // 上尖角
+          return 0.24; // 瓶頸
+        }
+      },
+      {
+        id: 'pine',
+        name: '松樹形瓶',
+        icon: '🎄',
+        path: 'M88 24 H112 V52 L148 106 H128 L166 156 H142 L176 206 H116 V230 H84 V206 H24 L58 156 H34 L72 106 H52 L88 52 Z',
+        highlightPath: 'M90 58 L64 98 M70 116 L46 149 M55 166 L36 196',
+        yBottom: 230,
+        yTop: 50,
+        widthFn: (t) => {
+          if (t < 0.14) return 0.25; // 樹幹
+          if (t < 0.42) return 1.15 - (t - 0.14) * 1.4; // 下層最寬
+          if (t < 0.72) return 0.9 - (t - 0.42) * 1.3; // 中層
+          return Math.max(0.18, 0.62 - (t - 0.72) * 1.4); // 樹頂
+        }
+      },
+      {
+        id: 'snowman',
+        name: '雪人形瓶',
+        icon: '⛄',
+        path: 'M86 24 H114 V48 C138 52 146 82 126 106 C158 122 172 162 156 196 C142 224 122 232 100 232 C78 232 58 224 44 196 C28 162 42 122 74 106 C54 82 62 52 86 48 Z',
+        highlightPath: 'M80 58 C68 68 68 86 78 98 M66 118 C46 134 40 164 52 190',
+        yBottom: 232,
+        yTop: 48,
+        widthFn: (t) => {
+          if (t < 0.56) {
+            // 下半身大圓球
+            const nt = (t - 0.28) / 0.28;
+            return Math.max(0.35, Math.sqrt(Math.max(0.05, 1 - nt * nt)) * 1.15);
+          }
+          // 上半身小圓球
+          const nt = (t - 0.78) / 0.22;
+          return Math.max(0.28, Math.sqrt(Math.max(0.05, 1 - nt * nt)) * 0.72);
+        }
+      },
+      {
+        id: 'cross',
+        name: '十字架形瓶',
+        icon: '➕',
+        path: 'M82 24 H118 V86 H172 V146 H118 V228 H82 V146 H28 V86 H82 Z',
+        highlightPath: 'M90 36 V80 M40 98 V134 M90 156 V214',
+        yBottom: 228,
+        yTop: 28,
+        widthFn: (t) => {
+          if (t >= 0.41 && t <= 0.71) return 1.25; // 中間橫臂最寬
+          return 0.34; // 上下直臂較窄
+        }
+      },
+      {
+        id: 'moon',
+        name: '彎月形瓶',
+        icon: '🌙',
+        path: 'M86 24 H114 V44 C158 58 182 108 172 158 C162 206 118 236 70 226 C46 220 28 206 18 188 C52 192 84 172 94 136 C104 100 92 64 68 46 L86 44 Z',
+        highlightPath: 'M86 58 C108 82 114 114 104 146 C94 176 68 198 38 198',
+        yBottom: 228,
+        yTop: 44,
+        widthFn: (t) => {
+          // 底部彎肚較胖，上方彎尖
+          if (t < 0.35) return 0.92;
+          if (t < 0.7) return 0.78;
+          return 0.42;
+        }
+      }
+    ];
+
+    // 預計算每個瓶子的累積體積對照表（讓水量比例與高度非線性對應）
+    BOTTLES.forEach(b => {
+      const steps = 100;
+      const cum = [0];
+      let total = 0;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        total += b.widthFn(t);
+        cum.push(total);
+      }
+      b.cumVolume = cum.map(v => v / total);
+    });
+
+    // 由水量百分比 (0~1) 反查實際水面高度比例 (0~1)
+    function volumeRatioToHeightRatio(bottle, volRatio) {
+      if (volRatio <= 0) return 0;
+      if (volRatio >= 1) return 1;
+      const cum = bottle.cumVolume;
+      for (let i = 1; i < cum.length; i++) {
+        if (cum[i] >= volRatio) {
+          const prev = cum[i - 1];
+          const frac = (volRatio - prev) / (cum[i] - prev || 1);
+          return ((i - 1) + frac) / (cum.length - 1);
+        }
+      }
+      return 1;
+    }
+
+    // ==================== Firebase 初始化 ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'fantasy-water-challenge-v1';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+
+    async function initFirebase() {
+      const authStatusEl = document.getElementById('authStatus');
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          authStatusEl.textContent = '單機練習模式就緒（未偵測到雲端設定）';
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        firebaseReady = true;
+        authStatusEl.textContent = '✅ 已連線至魔法伺服器，可建立或加入房間';
+      } catch (err) {
+        console.warn('Firebase 初始化失敗，切換為單人模式:', err);
+        authStatusEl.textContent = '⚠️ 目前為離線單人模式（連線服務暫不可用）';
+      }
+    }
+
+    // ==================== 遊戲狀態管理 ====================
+    const state = {
+      mode: 'solo', // 'solo' | 'multi'
+      playerName: '',
+      roomId: null,
+      isHost: false,
+      unsubRoom: null,
+      roomData: null,
+
+      // 當前局狀態
+      roundNumber: 0,
+      bottle: BOTTLES[0],
+      maxCapacity: 430,     // 401 ~ 460 ml
+      targetCapacity: null, // 100 ~ 360 ml
+      currentWater: 0,      // ml
+      triesLeft: 3,
+      isPouring: false,
+      isDrawing: false,
+      isMeasuring: false,
+      hasOverflowed: false,
+      pourInterval: null,
+      lastRoomStatus: null
+    };
+
+    // ==================== DOM 元素快取 ====================
+    const els = {
+      views: {
+        lobby: document.getElementById('viewLobby'),
+        waiting: document.getElementById('viewWaiting'),
+        game: document.getElementById('viewGame'),
+        result: document.getElementById('viewResult')
+      },
+      toastBox: document.getElementById('toastBox'),
+      toastText: document.getElementById('toastText'),
+      toastIcon: document.getElementById('toastIcon'),
+      roomBadge: document.getElementById('roomBadge'),
+      roomCodeBadge: document.getElementById('roomCodeBadge'),
+      homeBtn: document.getElementById('homeBtn'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      playerNameInput: document.getElementById('playerNameInput'),
+      joinCodeInput: document.getElementById('joinCodeInput'),
+      waitRoomCode: document.getElementById('waitRoomCode'),
+      waitingPlayersList: document.getElementById('waitingPlayersList'),
+      btnToggleReady: document.getElementById('btnToggleReady'),
+      btnHostStartGame: document.getElementById('btnHostStartGame'),
+      waitingHint: document.getElementById('waitingHint'),
+
+      // 遊戲區
+      bottleBadgeIcon: document.getElementById('bottleBadgeIcon'),
+      bottleNameDisplay: document.getElementById('bottleNameDisplay'),
+      maxCapSegDigits: document.getElementById('maxCapSegDigits'),
+      targetValueDisplay: document.getElementById('targetValueDisplay'),
+      targetSegDigits: document.getElementById('targetSegDigits'),
+      btnDrawTarget: document.getElementById('btnDrawTarget'),
+      triesDots: document.getElementById('triesDots'),
+      triesCountText: document.getElementById('triesCountText'),
+      bottleWrapper: document.getElementById('bottleWrapper'),
+      clipPathShape: document.getElementById('clipPathShape'),
+      bottleBgShape: document.getElementById('bottleBgShape'),
+      bottleOutlineShape: document.getElementById('bottleOutlineShape'),
+      bottleHighlightPath: document.getElementById('bottleHighlightPath'),
+      liquidLevelGroup: document.getElementById('liquidLevelGroup'),
+      liquidWavePath: document.getElementById('liquidWavePath'),
+      waterStream: document.getElementById('waterStream'),
+      dynamicPourGroup: document.getElementById('dynamicPourGroup'),
+      dynamicStreamRect: document.getElementById('dynamicStreamRect'),
+      splashRipple1: document.getElementById('splashRipple1'),
+      splashRipple2: document.getElementById('splashRipple2'),
+      overflowAlert: document.getElementById('overflowAlert'),
+      assistantSpeech: document.getElementById('assistantSpeech'),
+      cylinderPourStream: document.getElementById('cylinderPourStream'),
+      cylinderWaterFill: document.getElementById('cylinderWaterFill'),
+      targetLineMarker: document.getElementById('targetLineMarker'),
+      targetLineLabel: document.getElementById('targetLineLabel'),
+      actualLineMarker: document.getElementById('actualLineMarker'),
+      actualLineLabel: document.getElementById('actualLineLabel'),
+      btnHoldPour: document.getElementById('btnHoldPour'),
+      btnFinishMeasure: document.getElementById('btnFinishMeasure'),
+      actionGuideText: document.getElementById('actionGuideText'),
+
+      // 結算區
+      resultMedal: document.getElementById('resultMedal'),
+      resultTitle: document.getElementById('resultTitle'),
+      resultSubtitle: document.getElementById('resultSubtitle'),
+      resTarget: document.getElementById('resTarget'),
+      resActual: document.getElementById('resActual'),
+      resMaxCap: document.getElementById('resMaxCap'),
+      resError: document.getElementById('resError'),
+      multiplayerLeaderboardBox: document.getElementById('multiplayerLeaderboardBox'),
+      finishedCountBadge: document.getElementById('finishedCountBadge'),
+      leaderboardList: document.getElementById('leaderboardList'),
+      btnPlayAgain: document.getElementById('btnPlayAgain')
+    };
+
+    // ==================== 共用工具函式 ====================
+    let toastTimer = null;
+    function showToast(text, icon = '✨') {
+      els.toastIcon.textContent = icon;
+      els.toastText.textContent = text;
+      els.toastBox.classList.remove('opacity-0', '-translate-y-4');
+      els.toastBox.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toastBox.classList.add('opacity-0', '-translate-y-4');
+        els.toastBox.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function switchView(viewName) {
+      Object.values(els.views).forEach(v => v.classList.add('hidden'));
+      if (els.views[viewName]) els.views[viewName].classList.remove('hidden');
+
+      const inLobby = viewName === 'lobby';
+      els.homeBtn.classList.toggle('hidden', inLobby);
+      els.roomBadge.classList.toggle('hidden', inLobby || state.mode !== 'multi');
+      els.roomBadge.classList.toggle('flex', !inLobby && state.mode === 'multi');
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function getPlayerName() {
+      const name = els.playerNameInput.value.trim();
+      if (!name) {
+        showToast('請先輸入你的實驗員名字喔！', '✏️');
+        els.playerNameInput.focus();
+        return null;
+      }
+      return name;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    // ==================== 舊式 7-Segment Display 渲染引擎 ====================
+    const SEG_MAP = {
+      '0': ['a','b','c','d','e','f'],
+      '1': ['b','c'],
+      '2': ['a','b','g','e','d'],
+      '3': ['a','b','g','c','d'],
+      '4': ['f','g','b','c'],
+      '5': ['a','f','g','c','d'],
+      '6': ['a','f','e','d','c','g'],
+      '7': ['a','b','c'],
+      '8': ['a','b','c','d','e','f','g'],
+      '9': ['a','b','c','d','f','g'],
+      '-': ['g'],
+      ' ': []
+    };
+    const ALL_SEGS = ['a','b','c','d','e','f','g'];
+
+    function renderSevenSegment(container, valueStr, isSmall = false) {
+      if (!container) return;
+      const padded = String(valueStr).padStart(3, ' ').slice(-3);
+      container.innerHTML = padded.split('').map(ch => {
+        const active = SEG_MAP[ch] || [];
+        const bars = ALL_SEGS.map(s =>
+          `<span class="seg-bar seg-${s}${active.includes(s) ? ' on' : ''}"></span>`
+        ).join('');
+        return `<span class="seg-digit${isSmall ? ' seg-digit-sm' : ''}">${bars}</span>`;
+      }).join('');
+    }
+
+    // ==================== 更新瓶子與液面視覺 ====================
+    function renderBottleShape(bottle, capOverride = null) {
+      els.clipPathShape.setAttribute('d', bottle.path);
+      els.bottleBgShape.setAttribute('d', bottle.path);
+      els.bottleOutlineShape.setAttribute('d', bottle.path);
+      if (els.bottleHighlightPath) {
+        els.bottleHighlightPath.setAttribute('d', bottle.highlightPath || '');
+      }
+      els.bottleBadgeIcon.textContent = bottle.icon;
+      els.bottleNameDisplay.textContent = bottle.name;
+      if (els.maxCapSegDigits) {
+        const displayCap = capOverride !== null ? capOverride : state.maxCapacity;
+        renderSevenSegment(els.maxCapSegDigits, displayCap, true);
+      }
+    }
+
+    function updateLiquidVisual() {
+      const volRatio = Math.min(1, Math.max(0, state.currentWater / state.maxCapacity));
+      const hRatio = volumeRatioToHeightRatio(state.bottle, volRatio);
+      const yPos = state.bottle.yBottom - hRatio * (state.bottle.yBottom - state.bottle.yTop);
+      els.liquidLevelGroup.setAttribute('transform', `translate(0, ${yPos})`);
+
+      // 動態計算水柱終點與水面漣漪位置（精準停在當前水面附近，不貫穿瓶底）
+      const streamStartY = -55;
+      const streamEndY = Math.min(state.bottle.yBottom, Math.max(state.bottle.yTop - 10, yPos + 3));
+      const streamHeight = Math.max(0, streamEndY - streamStartY);
+      if (els.dynamicStreamRect) {
+        els.dynamicStreamRect.setAttribute('y', streamStartY);
+        els.dynamicStreamRect.setAttribute('height', streamHeight);
+      }
+      if (els.splashRipple1 && els.splashRipple2) {
+        els.splashRipple1.setAttribute('cy', yPos + 1);
+        els.splashRipple2.setAttribute('cy', yPos + 2);
+      }
+    }
+
+    function updateTriesUI() {
+      els.triesCountText.textContent = `${state.triesLeft}/3`;
+      const dots = els.triesDots.children;
+      for (let i = 0; i < 3; i++) {
+        if (i < state.triesLeft) {
+          dots[i].className = 'w-3.5 h-3.5 rounded-full bg-sky-400 border border-white shadow-sm';
+        } else {
+          dots[i].className = 'w-3.5 h-3.5 rounded-full bg-slate-200 border border-slate-300';
+        }
+      }
+    }
+
+    // ==================== 開始新回合 ====================
+    function setupNewRound(bottleObj = null, maxCap = null) {
+      state.bottle = bottleObj || BOTTLES[Math.floor(Math.random() * BOTTLES.length)];
+      // 每個瓶子總容量超過 400ml 且不大於 460ml (401 ~ 460)
+      state.maxCapacity = maxCap || randomInt(401, 460);
+      state.targetCapacity = null;
+      state.currentWater = 0;
+      state.triesLeft = 3;
+      state.isPouring = false;
+      state.isDrawing = false;
+      state.isMeasuring = false;
+      state.hasOverflowed = false;
+
+      // 重置視覺
+      renderBottleShape(state.bottle, state.maxCapacity);
+      updateLiquidVisual();
+      updateTriesUI();
+
+      els.bottleWrapper.classList.remove('bottle-pouring', 'shake-overflow', 'bottle-roulette-anim');
+      els.waterStream.classList.add('hidden');
+      if (els.dynamicPourGroup) els.dynamicPourGroup.classList.add('hidden');
+      els.overflowAlert.classList.add('hidden');
+      els.cylinderPourStream.classList.add('hidden');
+      els.cylinderWaterFill.style.height = '0%';
+      els.targetLineMarker.classList.add('hidden');
+      els.actualLineMarker.classList.add('hidden');
+
+      renderSevenSegment(els.targetSegDigits, '---', false);
+      renderSevenSegment(els.maxCapSegDigits, '---', true);
+
+      // 重置為只顯示抽籤鍵，隱藏加水鍵
+      els.btnDrawTarget.classList.remove('hidden');
+      els.btnDrawTarget.disabled = false;
+      els.btnHoldPour.classList.add('hidden');
+      els.btnHoldPour.disabled = true;
+      els.btnFinishMeasure.disabled = true;
+      els.assistantSpeech.textContent = '先抽籤決定瓶子與目標吧！';
+      els.actionGuideText.textContent = '👆 先點擊下方的「🎲 抽籤決定瓶子與目標」吧！';
+
+      switchView('game');
+    }
+
+    // ==================== 抽籤決定造型瓶 + 最大容量 + 目標容量 (100 ~ 360ml) ====================
+    function handleDrawTarget() {
+      if (state.targetCapacity !== null || state.isDrawing) return;
+      state.isDrawing = true;
+      sfx.playDraw();
+      els.btnDrawTarget.disabled = true;
+      els.bottleWrapper.classList.add('bottle-roulette-anim');
+      els.assistantSpeech.textContent = '洗牌抽籤中～會是什麼瓶子呢？';
+
+      const totalTicks = 14;
+      let tick = 0;
+
+      const runRouletteStep = async () => {
+        tick++;
+        const isLast = tick >= totalTicks;
+
+        if (!isLast) {
+          // 輪盤快速切換瓶子、最大容量與目標容量
+          const tempBottle = BOTTLES[tick % BOTTLES.length];
+          const tempCap = randomInt(401, 460);
+          const tempTarget = randomInt(100, 360);
+
+          renderBottleShape(tempBottle, tempCap);
+          renderSevenSegment(els.targetSegDigits, tempTarget, false);
+          sfx.playTone(420 + tick * 28, 0.05, 'triangle', 0.04);
+
+          // 由快漸慢的延遲曲線
+          const delay = 55 + Math.pow(tick, 1.55) * 8;
+          setTimeout(runRouletteStep, delay);
+        } else {
+          // 最終定格
+          const finalBottle = BOTTLES[Math.floor(Math.random() * BOTTLES.length)];
+          const finalCap = randomInt(401, 460);
+          const finalTarget = randomInt(100, 360);
+
+          state.bottle = finalBottle;
+          state.maxCapacity = finalCap;
+          state.targetCapacity = finalTarget;
+          state.isDrawing = false;
+
+          els.bottleWrapper.classList.remove('bottle-roulette-anim');
+          renderBottleShape(finalBottle, finalCap);
+          updateLiquidVisual();
+
+          renderSevenSegment(els.targetSegDigits, finalTarget, false);
+          els.targetValueDisplay.classList.add('pop-in');
+          els.bottleWrapper.classList.add('pop-in');
+          setTimeout(() => {
+            els.targetValueDisplay.classList.remove('pop-in');
+            els.bottleWrapper.classList.remove('pop-in');
+          }, 400);
+
+          sfx.playResult(true);
+          // 抽籤完成後：隱藏抽籤鍵，於同一位置顯示加水鍵
+          els.btnDrawTarget.classList.add('hidden');
+          els.btnHoldPour.classList.remove('hidden');
+          els.btnHoldPour.disabled = false;
+          els.assistantSpeech.textContent = `抽到${finalBottle.name}（最大 ${finalCap}ml）！目標 ${finalTarget}ml！`;
+          els.actionGuideText.textContent = '💧 按住「按住我加水」或直接長按瓶子開始加水，按下當下立即扣 1 次機會！';
+
+          // 同步最終瓶子、最大容量與目標容量到 Firestore（多人模式）
+          if (state.mode === 'multi' && firebaseReady && currentUser && state.roomId) {
+            try {
+              const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+              await updateDoc(roomRef, {
+                [`players.${currentUser.uid}.bottleId`]: finalBottle.id,
+                [`players.${currentUser.uid}.maxCapacity`]: finalCap,
+                [`players.${currentUser.uid}.targetCapacity`]: finalTarget
+              });
+            } catch (e) {
+              console.error(e);
+            }
+          }
+        }
+      };
+
+      runRouletteStep();
+    }
+
+    // ==================== 按住加水（按下當下即扣 1 次機會）/ 放開停止 ====================
+    function startPouring(e) {
+      if (e) e.preventDefault();
+      if (state.targetCapacity === null || state.isDrawing || state.triesLeft <= 0 || state.isMeasuring || state.isPouring) return;
+
+      // 立刻扣除 1 次加水機會，避免重複觸發
+      state.triesLeft = Math.max(0, state.triesLeft - 1);
+      updateTriesUI();
+
+      state.isPouring = true;
+      updateLiquidVisual(); // 確保水柱終點對齊當前水位
+      if (els.dynamicPourGroup) els.dynamicPourGroup.classList.remove('hidden');
+      els.liquidWavePath.classList.add('water-wave-fast');
+      els.assistantSpeech.textContent = state.triesLeft === 0
+        ? '這是最後一次加水囉！穩穩控制～'
+        : `咕嚕咕嚕～還剩 ${state.triesLeft} 次機會！`;
+      sfx.startPourSound();
+
+      // 每 30ms 增加約 4.8ml（按住 1 秒約 160ml，手感舒適）
+      state.pourInterval = setInterval(() => {
+        if (!state.isPouring) return;
+        state.currentWater += 4.8;
+
+        if (state.currentWater >= state.maxCapacity) {
+          state.currentWater = state.maxCapacity;
+          state.hasOverflowed = true;
+          updateLiquidVisual();
+          els.overflowAlert.classList.remove('hidden');
+          els.bottleWrapper.classList.add('shake-overflow');
+          sfx.playOverflow();
+          stopPouring();
+          showToast('瓶子裝滿溢出啦！小助手要準備倒水囉！', '💥');
+          return;
+        }
+        updateLiquidVisual();
+      }, 30);
+    }
+
+    function stopPouring() {
+      if (!state.isPouring) return;
+      state.isPouring = false;
+      clearInterval(state.pourInterval);
+      if (els.dynamicPourGroup) els.dynamicPourGroup.classList.add('hidden');
+      els.liquidWavePath.classList.remove('water-wave-fast');
+      sfx.stopPourSound();
+
+      // 只要加過水，就可以隨時請助手倒水
+      if (state.currentWater > 0) {
+        els.btnFinishMeasure.disabled = false;
+      }
+
+      if (state.triesLeft === 0 || state.hasOverflowed) {
+        els.btnHoldPour.disabled = true;
+        els.assistantSpeech.textContent = '次數用完！準備幫你倒水量測～';
+        els.actionGuideText.textContent = '🤖 小助手正在將瓶中的水倒入量筒中...';
+        setTimeout(() => triggerMeasureAnimation(), 650);
+      } else {
+        els.assistantSpeech.textContent = `還剩 ${state.triesLeft} 次機會，要繼續加嗎？`;
+        els.actionGuideText.textContent = '你可以繼續按住加水，或點擊「請助手倒水量測」查看結果！';
+      }
+    }
+
+    // ==================== 助手倒水與量筒量測動畫 ====================
+    async function triggerMeasureAnimation() {
+      if (state.isMeasuring || state.targetCapacity === null) return;
+      state.isMeasuring = true;
+      els.btnHoldPour.disabled = true;
+      els.btnFinishMeasure.disabled = true;
+      els.btnDrawTarget.disabled = true;
+
+      const actualMl = Math.round(state.currentWater);
+      const targetMl = state.targetCapacity;
+      const errorMl = Math.abs(actualMl - targetMl);
+
+      els.assistantSpeech.textContent = '嘿咻！我來幫你倒進量筒！';
+      els.bottleWrapper.classList.add('bottle-pouring');
+
+      // 等待瓶子傾斜後開始水流與量筒上升
+      setTimeout(() => {
+        sfx.playMeasurePour();
+        els.cylinderPourStream.classList.remove('hidden');
+
+        // 量筒總高 500ml
+        const actualPct = Math.min(100, (actualMl / 500) * 100);
+        const targetPct = Math.min(100, (targetMl / 500) * 100);
+
+        els.cylinderWaterFill.style.height = `${actualPct}%`;
+        els.targetLineMarker.classList.remove('hidden');
+        els.targetLineMarker.style.bottom = `${targetPct}%`;
+        els.targetLineLabel.textContent = `目標 ${targetMl}ml`;
+
+        // 瓶內水面同步歸零
+        setTimeout(() => {
+          state.currentWater = 0;
+          updateLiquidVisual();
+        }, 250);
+
+        // 倒水完成，顯示實際刻度與結果
+        setTimeout(async () => {
+          els.cylinderPourStream.classList.add('hidden');
+          els.bottleWrapper.classList.remove('bottle-pouring');
+          els.actualLineMarker.classList.remove('hidden');
+          els.actualLineMarker.style.bottom = `${actualPct}%`;
+          els.actualLineLabel.textContent = `實際 ${actualMl}ml`;
+          els.assistantSpeech.textContent = `量出來是 ${actualMl}ml！誤差 ${errorMl}ml！`;
+
+          // 儲存成績到 Firestore（多人模式）
+          if (state.mode === 'multi' && firebaseReady && currentUser && state.roomId) {
+            try {
+              const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+              await updateDoc(roomRef, {
+                [`players.${currentUser.uid}.actualWater`]: actualMl,
+                [`players.${currentUser.uid}.errorMl`]: errorMl,
+                [`players.${currentUser.uid}.finished`]: true
+              });
+            } catch (e) {
+              console.error(e);
+            }
+          }
+
+          setTimeout(() => showResultScreen(actualMl, targetMl, errorMl), 1200);
+        }, 1450);
+      }, 650);
+    }
+
+    // ==================== 顯示結算與排行榜 ====================
+    function showResultScreen(actualMl, targetMl, errorMl) {
+      els.resTarget.textContent = `${targetMl} ml`;
+      els.resActual.textContent = `${actualMl} ml`;
+      els.resMaxCap.textContent = `${state.maxCapacity} ml`;
+      els.resError.textContent = `${errorMl} ml`;
+
+      let medal = '👏';
+      let title = '挑戰完成！';
+      let sub = '不錯喔，再練一次會更準！';
+      if (errorMl <= 5) {
+        medal = '🏆'; title = '神準量水大師！'; sub = '天啊！你的直覺簡直像雷射一樣精準！';
+      } else if (errorMl <= 15) {
+        medal = '🥇'; title = '超級神射手！'; sub = '誤差極小！非常厲害的容積判斷力！';
+      } else if (errorMl <= 35) {
+        medal = '🥈'; title = '優秀實驗員！'; sub = '已經非常接近了，只差一點點！';
+      } else if (errorMl <= 65) {
+        medal = '🥉'; title = '潛力魔法師！'; sub = '這個形狀有點難猜對吧？再挑戰一次！';
+      } else {
+        medal = '🧪'; title = '再接再厲！'; sub = '別灰心，注意觀察不同形狀的寬窄喔！';
+      }
+
+      els.resultMedal.textContent = medal;
+      els.resultTitle.textContent = title;
+      els.resultSubtitle.textContent = sub;
+      sfx.playResult(errorMl <= 35);
+
+      if (state.mode === 'multi') {
+        els.multiplayerLeaderboardBox.classList.remove('hidden');
+        els.btnPlayAgain.classList.toggle('hidden', !state.isHost);
+        if (state.roomData) renderLeaderboard(state.roomData);
+      } else {
+        els.multiplayerLeaderboardBox.classList.add('hidden');
+        els.btnPlayAgain.classList.remove('hidden');
+      }
+
+      switchView('result');
+    }
+
+    function renderLeaderboard(roomData) {
+      const players = Object.values(roomData.players || {});
+      const finishedCount = players.filter(p => p.finished).length;
+      els.finishedCountBadge.textContent = `${finishedCount}/${players.length} 完成`;
+
+      // 依誤差排序（未完成的放最後）
+      players.sort((a, b) => {
+        if (a.finished && !b.finished) return -1;
+        if (!a.finished && b.finished) return 1;
+        return (a.errorMl ?? 9999) - (b.errorMl ?? 9999);
+      });
+
+      const rankIcons = ['🥇', '🥈', '🥉'];
+      els.leaderboardList.innerHTML = players.map((p, idx) => {
+        const bottleMeta = BOTTLES.find(b => b.id === p.bottleId) || BOTTLES[0];
+        const isMe = currentUser && p.uid === currentUser.uid;
+        if (!p.finished) {
+          return `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+              <div class="flex items-center gap-2 font-bold text-slate-600">
+                <span>⏳</span>
+                <span>${p.name}${isMe ? ' (你)' : ''}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100">${bottleMeta.icon} ${bottleMeta.name}</span>
+              </div>
+              <span class="text-slate-400 font-bold">量測中...</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex items-center justify-between px-3 py-2.5 rounded-xl ${isMe ? 'bg-indigo-50 border-2 border-indigo-300' : 'bg-white border border-slate-200'} text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-base font-black w-6 text-center">${rankIcons[idx] || (idx + 1)}</span>
+              <div>
+                <div class="font-black text-slate-800">${p.name}${isMe ? ' (你)' : ''}</div>
+                <div class="text-[10px] text-slate-500 font-bold">${bottleMeta.icon} ${bottleMeta.name} · 目標 ${p.targetCapacity}ml / 實際 ${p.actualWater}ml</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold text-slate-400">誤差</div>
+              <div class="text-sm font-black ${idx === 0 ? 'text-amber-600' : 'text-rose-600'}">${p.errorMl} ml</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 多人連線房間管理 (Firestore) ====================
+    function listenToRoom(roomId) {
+      if (state.unsubRoom) state.unsubRoom();
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId);
+      state.unsubRoom = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) {
+          showToast('房間已關閉或不存在', '⚠️');
+          leaveRoom();
+          return;
+        }
+        const data = snap.data();
+        state.roomData = data;
+        state.isHost = currentUser && data.hostId === currentUser.uid;
+
+        // 更新等待房間介面
+        if (data.status === 'waiting') {
+          renderWaitingRoom(data);
+          switchView('waiting');
+        } else if (data.status === 'playing') {
+          // 偵測新回合開始
+          if (state.lastRoomStatus !== 'playing' || state.roundNumber !== data.roundNumber) {
+            state.roundNumber = data.roundNumber || 1;
+            const myData = currentUser ? data.players?.[currentUser.uid] : null;
+            const myBottle = BOTTLES.find(b => b.id === myData?.bottleId) || BOTTLES[0];
+            const myCap = myData?.maxCapacity || randomInt(401, 460);
+            setupNewRound(myBottle, myCap);
+          }
+          // 若已在結算畫面，同步更新排行榜
+          if (!els.views.result.classList.contains('hidden')) {
+            renderLeaderboard(data);
+          }
+        }
+        state.lastRoomStatus = data.status;
+      }, (err) => {
+        console.error('房間監聽錯誤:', err);
+        showToast('連線同步發生錯誤', '⚠️');
+      });
+    }
+
+    function renderWaitingRoom(data) {
+      els.waitRoomCode.textContent = data.roomId;
+      els.roomCodeBadge.textContent = data.roomId;
+      const players = Object.values(data.players || {});
+      els.waitingPlayersList.innerHTML = players.map(p => `
+        <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2 font-black text-sm text-slate-700">
+            <span>${p.uid === data.hostId ? '👑' : '🧪'}</span>
+            <span>${p.name}</span>
+          </div>
+          <span class="text-xs font-black px-2.5 py-1 rounded-full ${p.ready ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'}">
+            ${p.ready ? '已準備' : '準備中'}
+          </span>
+        </li>
+      `).join('');
+
+      const me = currentUser ? data.players?.[currentUser.uid] : null;
+      els.btnToggleReady.textContent = me?.ready ? '取消準備' : '我準備好了！';
+      els.btnHostStartGame.classList.toggle('hidden', !state.isHost);
+      els.waitingHint.textContent = state.isHost ? '你是房主，隨時可以按下「開始遊戲」對戰！' : '等待房主開始遊戲...';
+    }
+
+    function leaveRoom() {
+      if (state.unsubRoom) {
+        state.unsubRoom();
+        state.unsubRoom = null;
+      }
+      state.mode = 'solo';
+      state.roomId = null;
+      state.roomData = null;
+      state.lastRoomStatus = null;
+      switchView('lobby');
+    }
+
+    // ==================== 綁定事件監聽 ====================
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      els.soundToggleBtn.textContent = sfx.enabled ? '🔊' : '🔇';
+      showToast(sfx.enabled ? '已開啟音效' : '已靜音', sfx.enabled ? '🔊' : '🔇');
+    });
+
+    document.getElementById('homeBtn').addEventListener('click', leaveRoom);
+    document.getElementById('btnBackLobbyFromRes').addEventListener('click', leaveRoom);
+
+    document.getElementById('copyRoomBtn').addEventListener('click', () => {
+      if (!state.roomId) return;
+      const input = document.createElement('input');
+      input.value = state.roomId;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      showToast(`已複製房號：${state.roomId}`, '📋');
+    });
+
+    // 單人模式開始
+    document.getElementById('btnSoloStart').addEventListener('click', () => {
+      const name = getPlayerName();
+      if (!name) return;
+      sfx.init();
+      state.playerName = name;
+      state.mode = 'solo';
+      setupNewRound();
+    });
+
+    // 建立多人房間
+    document.getElementById('btnCreateRoom').addEventListener('click', async () => {
+      const name = getPlayerName();
+      if (!name) return;
+      if (!firebaseReady || !currentUser) {
+        showToast('目前無法連線至多人伺服器，請先使用單人練習', '⚠️');
+        return;
+      }
+      sfx.init();
+      state.playerName = name;
+      state.mode = 'multi';
+      const code = generateRoomCode();
+      state.roomId = code;
+      state.isHost = true;
+      state.lastRoomStatus = null;
+
+      try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        await setDoc(roomRef, {
+          roomId: code,
+          hostId: currentUser.uid,
+          status: 'waiting',
+          roundNumber: 0,
+          createdAt: Date.now(),
+          players: {
+            [currentUser.uid]: {
+              uid: currentUser.uid,
+              name: name,
+              ready: true,
+              finished: false
+            }
+          }
+        });
+        listenToRoom(code);
+        showToast(`房間 ${code} 建立成功！`, '🏰');
+      } catch (err) {
+        console.error(err);
+        showToast('建立房間失敗，請稍後再試', '❌');
+      }
+    });
+
+    // 加入多人房間
+    document.getElementById('btnJoinRoom').addEventListener('click', async () => {
+      const name = getPlayerName();
+      if (!name) return;
+      const code = els.joinCodeInput.value.trim().toUpperCase();
+      if (!code || code.length < 4) {
+        showToast('請輸入正確的房間代碼', '🔑');
+        return;
+      }
+      if (!firebaseReady || !currentUser) {
+        showToast('目前無法連線至多人伺服器', '⚠️');
+        return;
+      }
+      sfx.init();
+      try {
+        const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          showToast('找不到此房間代碼喔！', '❌');
+          return;
+        }
+        state.playerName = name;
+        state.mode = 'multi';
+        state.roomId = code;
+        state.lastRoomStatus = null;
+
+        await updateDoc(roomRef, {
+          [`players.${currentUser.uid}`]: {
+            uid: currentUser.uid,
+            name: name,
+            ready: true,
+            finished: false
+          }
+        });
+        listenToRoom(code);
+        showToast(`已加入房間 ${code}！`, '🎉');
+      } catch (err) {
+        console.error(err);
+        showToast('加入房間失敗', '❌');
+      }
+    });
+
+    // 準備切換
+    els.btnToggleReady.addEventListener('click', async () => {
+      if (!firebaseReady || !currentUser || !state.roomId || !state.roomData) return;
+      const currentReady = state.roomData.players?.[currentUser.uid]?.ready || false;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+      await updateDoc(roomRef, {
+        [`players.${currentUser.uid}.ready`]: !currentReady
+      });
+    });
+
+    // 房主開始 / 再來一局（為每位玩家隨機分配不同形狀與容量）
+    async function startMultiRound() {
+      if (!firebaseReady || !state.roomId || !state.roomData) return;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', state.roomId);
+      const playersMap = { ...(state.roomData.players || {}) };
+      const nextRound = (state.roomData.roundNumber || 0) + 1;
+
+      Object.keys(playersMap).forEach(uid => {
+        const randBottle = BOTTLES[Math.floor(Math.random() * BOTTLES.length)];
+        playersMap[uid] = {
+          ...playersMap[uid],
+          bottleId: randBottle.id,
+          maxCapacity: randomInt(401, 460),
+          targetCapacity: null,
+          actualWater: 0,
+          errorMl: null,
+          finished: false
+        };
+      });
+
+      await updateDoc(roomRef, {
+        status: 'playing',
+        roundNumber: nextRound,
+        players: playersMap
+      });
+    }
+
+    els.btnHostStartGame.addEventListener('click', startMultiRound);
+    els.btnPlayAgain.addEventListener('click', () => {
+      if (state.mode === 'multi') {
+        startMultiRound();
+      } else {
+        setupNewRound();
+      }
+    });
+
+    // 抽籤、加水與量測按鈕
+    els.btnDrawTarget.addEventListener('click', handleDrawTarget);
+    els.btnFinishMeasure.addEventListener('click', triggerMeasureAnimation);
+
+    // 滑鼠左鍵與手機觸控長按加水（按鈕與瓶身皆可）
+    const pourTargets = [els.btnHoldPour, els.bottleWrapper];
+    pourTargets.forEach(el => {
+      el.addEventListener('mousedown', (e) => { if (e.button === 0) startPouring(e); });
+      el.addEventListener('touchstart', startPouring, { passive: false });
+    });
+    window.addEventListener('mouseup', stopPouring);
+    window.addEventListener('touchend', stopPouring);
+    window.addEventListener('touchcancel', stopPouring);
+
+    // 初始化
+    window.addEventListener('load', () => {
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
